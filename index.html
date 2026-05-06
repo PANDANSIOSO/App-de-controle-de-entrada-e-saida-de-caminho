@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LogiControl Pro | Gestão de Fluxo Inteligente</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-dark: #0a0e1a;
+            --card-bg: #161c2d;
+            --primary-orange: #f39c12;
+            --success-green: #2ecc71;
+            --text-main: #ffffff;
+            --text-dim: #8e94a5;
+            --accent-purple: #9b59b6;
+            --transition-bounce: cubic-bezier(0.34, 1.2, 0.64, 1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: var(--bg-dark);
+        }
+
+        /* --- Transições de Tela (MAIS FLUIDAS) --- */
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            background: var(--bg-dark);
+            z-index: 1;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .screen.active {
+            display: flex;
+            animation: slideInUp 0.35s var(--transition-bounce) forwards;
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- Header --- */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #1e2638;
+            margin-bottom: 8px;
+        }
+
+        .back-button {
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 40px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .back-button:active {
+            background: rgba(255,255,255,0.1);
+            transform: scale(0.92);
+        }
+
+        /* --- Cards e Botões COM FEEDBACK DINÂMICO --- */
+        .menu-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.25s var(--transition-bounce);
+            border: 1px solid rgba(255,255,255,0.03);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(243,156,18,0.15), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+
+        .menu-card:active {
+            transform: scale(0.97);
+            background: #1c253a;
+            border-color: var(--primary-orange);
+        }
+
+        .truck-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(243,156,18,0.1);
+            animation: cardPop 0.4s var(--transition-bounce) forwards;
+        }
+
+        @keyframes cardPop {
+            from {
+                opacity: 0;
+                transform: scale(0.92) translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .truck-card:active {
+            transform: scale(0.98);
+        }
+
+        /* Botão de ação */
+        .btn-load {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: var(--primary-orange);
+            color: #000;
+            box-shadow: 0 2px 8px rgba(243,156,18,0.3);
+        }
+        .btn-load:active {
+            transform: scale(0.94);
+            box-shadow: 0 1px 4px rgba(243,156,18,0.5);
+        }
+        .btn-load.loaded {
+            background: rgba(46,204,113,0.15);
+            color: var(--success-green);
+            box-shadow: none;
+            border: 1px solid rgba(46,204,113,0.3);
+        }
+
+        .btn-confirm {
+            background: var(--primary-orange);
+            color: #000;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 40px;
+            font-weight: 800;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(243, 156, 18, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-confirm:active {
+            transform: scale(0.96);
+        }
+        .btn-secondary {
+            background: #2d3446;
+            color: white;
+        }
+
+        /* inputs com estilo moderno */
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin: 20px 0 16px;
+        }
+        input {
+            flex: 1;
+            background: var(--card-bg);
+            border: 2px solid #2d3446;
+            padding: 14px 18px;
+            border-radius: 60px;
+            color: white;
+            font-size: 16px;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.2s;
+        }
+        input:focus {
+            border-color: var(--primary-orange);
+            box-shadow: 0 0 0 3px rgba(243,156,18,0.2);
+        }
+
+        /* Overlay de sucesso PROFISSIONAL */
+        #success-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 14, 26, 0.92);
+            backdrop-filter: blur(8px);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 20px;
+            animation: fadeInOverlay 0.2s ease;
+        }
+        @keyframes fadeInOverlay {
+            from { opacity: 0; backdrop-filter: blur(0px);}
+            to { opacity: 1; backdrop-filter: blur(8px);}
+        }
+        .check-icon {
+            width: 84px; height: 84px;
+            background: var(--success-green);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 30px rgba(46,204,113,0.5);
+            animation: bounceSuccess 0.6s var(--transition-bounce) forwards;
+        }
+        @keyframes bounceSuccess {
+            0% { transform: scale(0.2) rotate(-10deg); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        /* Badge e detalhes */
+        .prefix-badge {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, #fff, #f39c12);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .time-entry {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+        .history-item {
+            transition: all 0.2s;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-dim);
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <!-- Overlay de Sucesso Premium -->
+    <div id="success-overlay">
+        <div class="check-icon"><i data-lucide="check" color="white" size="48" stroke-width="2.5"></i></div>
+        <h2 id="success-message" style="font-size: 28px;">Operação concluída</h2>
+        <p id="success-sub" style="color: #cbd5e6;">Dados sincronizados com sucesso</p>
+    </div>
+
+    <!-- TELA HOME (MANTIDA IDENTICA AO ORIGINAL, MAS COM ANIMAÇÃO SUTIL) -->
+    <div id="screen-home" class="screen active">
+        <div style="text-align: center; padding: 40px 0 20px 0;">
+            <i data-lucide="truck" size="64" color="var(--primary-orange)" style="filter: drop-shadow(0 4px 8px rgba(243,156,18,0.3));"></i>
+            <h1 style="font-size: 32px; margin: 12px 0 5px 0; font-weight: 800;">LogiControl</h1>
+            <p style="color: var(--text-dim); margin: 0; font-weight: 500;">Gestão de Fluxo Inteligente</p>
+        </div>
+
+        <div class="menu-card" onclick="navigateToRegister()">
+            <div style="background: rgba(243,156,18,0.12); padding:12px; border-radius:16px">
+                <i data-lucide="play-circle" color="var(--primary-orange)" size="24"></i>
+            </div>
+            <div style="flex:1">
+                <strong style="font-size: 18px;">Iniciar Trabalho</strong>
+                <div style="color: var(--text-dim); font-size:13px">Registrar novos caminhões</div>
+            </div>
+            <i data-lucide="chevron-right" size="20" color="#4e5569"></i>
+        </div>
+
+        <div class="menu-card" onclick="loadHistory('local')">
+            <div style="background: rgba(52,152,219,0.12); padding:12px; border-radius:16px">
+                <i data-lucide="archive" color="#3498db" size="24"></i>
+            </div>
+            <div style="flex:1">
+                <strong>Histórico Local</strong>
+                <div style="color: var(--text-dim); font-size:13px">Dados salvos neste dispositivo</div>
+            </div>
+        </div>
+
+        <div class="menu-card" onclick="loadHistory('imported')">
+            <div style="background: rgba(46,204,113,0.12); padding:12px; border-radius:16px">
+                <i data-lucide="file-down" color="var(--success-green)" size="24"></i>
+            </div>
+            <div style="flex:1">
+                <strong>Histórico Importado</strong>
+                <div style="color: var(--text-dim); font-size:13px">Listas compartilhadas recebidas</div>
+            </div>
+        </div>
+
+        <div class="menu-card" onclick="triggerFileImport()">
+            <div style="background: rgba(155,89,182,0.12); padding:12px; border-radius:16px">
+                <i data-lucide="upload-cloud" color="var(--accent-purple)" size="24"></i>
+            </div>
+            <div style="flex:1">
+                <strong>Importar Arquivo</strong>
+                <div style="color: var(--text-dim); font-size:13px">Abrir JSON externo</div>
+            </div>
+            <input type="file" id="fileIn" hidden accept=".json" onchange="handleImport(event)">
+        </div>
+    </div>
+
+    <!-- TELA REGISTRO (com animações e microinterações) -->
+    <div id="screen-register" class="screen">
+        <div class="header">
+            <div class="back-button" onclick="navigate('screen-home')">
+                <i data-lucide="arrow-left" size="24" color="var(--primary-orange)"></i>
+            </div>
+            <span id="date-display" style="font-weight: 600; font-size: 15px; background: #1e2638; padding: 6px 14px; border-radius: 40px;"></span>
+            <div style="width:28px"></div>
+        </div>
+
+        <div class="input-group">
+            <input type="number" id="truck-prefix" placeholder="Prefixo (ex: 4502)" autocomplete="off">
+            <button class="btn-confirm" style="padding: 0 20px;" onclick="addNewTruck()">Adicionar</button>
+        </div>
+
+        <div id="list-live" style="flex:1; overflow-y: auto; padding-top: 8px; display: flex; flex-direction: column; gap: 8px;">
+            <!-- Caminhões com animação -->
+        </div>
+
+        <button class="btn-confirm btn-secondary" style="width:100%; margin-top: 18px; gap: 8px;" onclick="finalizeDay()">
+            <i data-lucide="save" size="18"></i> Finalizar Dia & Salvar
+        </button>
+    </div>
+
+    <!-- TELA VISUALIZAÇÃO HISTÓRICO -->
+    <div id="screen-history" class="screen">
+        <div class="header">
+            <div class="back-button" onclick="navigate('screen-home')">
+                <i data-lucide="arrow-left" size="24" color="var(--primary-orange)"></i>
+            </div>
+            <h3 id="history-label" style="margin:0; font-weight: 700;">Histórico</h3>
+            <div style="width:28px"></div>
+        </div>
+        <div id="history-render" style="flex:1; overflow-y: auto; padding-top: 12px; display: flex; flex-direction: column; gap: 12px;"></div>
+    </div>
+</div>
+
+<script>
+    // ======================= ESTADO GLOBAL =======================
+    let db = {
+        current: [],        // caminhões do dia atual
+        local: JSON.parse(localStorage.getItem('lc_local') || '[]'),
+        imported: JSON.parse(localStorage.getItem('lc_imported') || '[]')
+    };
+
+    // Inicializar ícones e data
+    function initIcons() {
+        lucide.createIcons();
+    }
+
+    document.getElementById('date-display').innerText = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+    
+    // Helper navegação
+    function navigate(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        // re-renderiza ícones ao trocar de tela
+        setTimeout(() => lucide.createIcons(), 50);
+    }
+
+    function navigateToRegister() {
+        navigate('screen-register');
+        renderCurrentList(); // força renderização ao abrir
+    }
+
+    // Overlay profissional
+    function showSuccess(message, subtitle = "Operação registrada com sucesso!", onClose = null) {
+        const overlay = document.getElementById('success-overlay');
+        document.getElementById('success-message').innerText = message;
+        document.getElementById('success-sub').innerText = subtitle;
+        overlay.style.display = 'flex';
+        
+        // Feedback tátil se disponível
+        if(navigator.vibrate) navigator.vibrate(50);
+        
+        setTimeout(() => {
+            overlay.style.display = 'none';
+            if(onClose) onClose();
+        }, 1800);
+    }
+
+    // ======================= LÓGICA DOS CAMINHÕES =======================
+    function addNewTruck() {
+        const input = document.getElementById('truck-prefix');
+        let prefix = input.value.trim();
+        if(prefix.length < 1) {
+            // feedback sutil
+            input.style.borderColor = "#e74c3c";
+            setTimeout(() => input.style.borderColor = "#2d3446", 800);
+            return;
+        }
+        
+        const newTruck = {
+            id: Date.now(),
+            prefix: prefix,
+            entry: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+            exit: null
+        };
+        
+        db.current.unshift(newTruck);
+        input.value = '';
+        renderCurrentList();
+        
+        // micro animação no botão
+        const btn = document.querySelector('#screen-register .btn-confirm');
+        if(btn) {
+            btn.style.transform = "scale(0.96)";
+            setTimeout(() => btn.style.transform = "", 120);
+        }
+        if(navigator.vibrate) navigator.vibrate(30);
+        
+        // Scroll automático para o topo da lista
+        const listContainer = document.getElementById('list-live');
+        if(listContainer) listContainer.scrollTop = 0;
+    }
+    
+    function markAsLoaded(id) {
+        const truck = db.current.find(t => t.id === id);
+        if(truck && !truck.exit) {
+            truck.exit = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            renderCurrentList();
+            // Feedback sonoro sutil via vibração
+            if(navigator.vibrate) navigator.vibrate(20);
+            
+            // mensagem rápida de confirmação flutuante (estilo toast)
+            showFloatingMessage(`Caminhão #${truck.prefix} carregado!`, 800);
+        }
+    }
+    
+    // Toast flutuante customizado
+    function showFloatingMessage(msg, duration = 1000) {
+        let toast = document.getElementById('dynamic-toast');
+        if(!toast) {
+            toast = document.createElement('div');
+            toast.id = 'dynamic-toast';
+            toast.style.position = 'fixed';
+            toast.style.bottom = '30px';
+            toast.style.left = '50%';
+            toast.style.transform = 'translateX(-50%)';
+            toast.style.backgroundColor = '#1e2638';
+            toast.style.backdropFilter = 'blur(12px)';
+            toast.style.color = '#f39c12';
+            toast.style.padding = '10px 20px';
+            toast.style.borderRadius = '60px';
+            toast.style.fontWeight = '600';
+            toast.style.fontSize = '14px';
+            toast.style.zIndex = '999';
+            toast.style.boxShadow = '0 6px 20px rgba(0,0,0,0.3)';
+            toast.style.border = '1px solid rgba(243,156,18,0.3)';
+            toast.style.whiteSpace = 'nowrap';
+            document.body.appendChild(toast);
+        }
+        toast.innerText = msg;
+        toast.style.opacity = '1';
+        toast.style.transition = 'opacity 0.2s';
+        setTimeout(() => {
+            toast.style.opacity = '0';
+        }, duration);
+    }
+    
+    function renderCurrentList() {
+        const container = document.getElementById('list-live');
+        if(!container) return;
+        
+        if(db.current.length === 0) {
+            container.innerHTML = `<div class="empty-state"><i data-lucide="truck" size="40" color="#4a5568"></i><p style="margin-top:12px;">Nenhum caminhão registrado hoje</p></div>`;
+            lucide.createIcons();
+            return;
+        }
+        
+        container.innerHTML = db.current.map(truck => `
+            <div class="truck-card" data-id="${truck.id}">
+                <div style="flex:1">
+                    <div style="font-size: 12px; font-weight:500; color: var(--text-dim); letter-spacing: 1px;">PREFIXO</div>
+                    <div class="prefix-badge" style="font-size: 26px; font-weight: 800;">#${escapeHtml(truck.prefix)}</div>
+                    <div class="time-entry">🚛 Entrada: ${truck.entry}</div>
+                    ${truck.exit ? `<div style="color: var(--success-green); font-size: 13px; margin-top: 5px; font-weight: 600;">✅ Saída: ${truck.exit}</div>` : ''}
+                </div>
+                <button class="btn-load ${truck.exit ? 'loaded' : ''}" onclick="event.stopPropagation(); markAsLoaded(${truck.id})">
+                    ${truck.exit ? '<i data-lucide="check-circle" size="16"></i> Carregado' : '<i data-lucide="loader" size="16"></i> Carregar'}
+                </button>
+            </div>
+        `).join('');
+        lucide.createIcons();
+    }
+    
+    function finalizeDay() {
+        if(db.current.length === 0) {
+            showFloatingMessage('Nenhum caminhão para finalizar!', 1200);
+            return;
+        }
+        
+        const dayReport = {
+            id: Date.now(),
+            date: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }),
+            timestamp: new Date().toISOString(),
+            totalTrucks: db.current.length,
+            data: [...db.current]
+        };
+        
+        db.local.unshift(dayReport);
+        localStorage.setItem('lc_local', JSON.stringify(db.local));
+        
+        const totalWithExit = db.current.filter(t => t.exit !== null).length;
+        const msgFinal = `Dia finalizado: ${db.current.length} caminhões, ${totalWithExit} carregados`;
+        
+        db.current = [];
+        renderCurrentList();
+        
+        showSuccess("Relatório Finalizado", `${msgFinal} • Salvo no Histórico`, () => {
+            navigate('screen-home');
+        });
+    }
+    
+    // ======================= HISTÓRICO + IMPORTAÇÃO =======================
+    function loadHistory(type) {
+        const data = type === 'local' ? db.local : db.imported;
+        const container = document.getElementById('history-render');
+        const label = document.getElementById('history-label');
+        label.innerText = type === 'local' ? '📋 Histórico Local' : '📁 Histórico Importado';
+        
+        if(!data.length) {
+            container.innerHTML = `<div class="empty-state"><i data-lucide="inbox" size="48" color="#5a627a"></i><p style="margin-top: 12px;">Nenhum registro encontrado</p></div>`;
+            lucide.createIcons();
+            navigate('screen-history');
+            return;
+        }
+        
+        container.innerHTML = data.map(item => `
+            <div class="menu-card history-item" style="flex-direction: column; align-items: stretch; gap: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="font-size: 18px;">📅 ${item.date}</strong>
+                        <div style="font-size: 13px; color: var(--text-dim); margin-top: 4px;">${item.totalTrucks || item.data.length} caminhões • ${item.data.filter(t => t.exit).length} carregados</div>
+                    </div>
+                    <i data-lucide="clipboard-list" color="#f39c12" size="20"></i>
+                </div>
+                <button class="btn-load" style="background: #2d3446; color: white; border-radius: 40px; width: 100%;" onclick="exportItem(${item.id}, '${type}')">
+                    <i data-lucide="share-2" size="16"></i> Compartilhar relatório
+                </button>
+            </div>
+        `).join('');
+        lucide.createIcons();
+        navigate('screen-history');
+    }
+    
+    function exportItem(id, type) {
+        const list = type === 'local' ? db.local : db.imported;
+        const item = list.find(i => i.id === id);
+        if(!item) return;
+        
+        const exportData = {
+            ...item,
+            exportedAt: new Date().toISOString(),
+            appVersion: "LogiControl Pro 2.0"
+        };
+        const blob = new Blob([JSON.stringify(exportData, null, 2)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `LogiControl_${item.date.replace(/\s/g, '_')}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showFloatingMessage("Relatório exportado!", 1000);
+    }
+    
+    function triggerFileImport() {
+        document.getElementById('fileIn').click();
+    }
+    
+    function handleImport(event) {
+        const file = event.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const importedData = JSON.parse(e.target.result);
+                // Validação mínima
+                if(!importedData.data || !Array.isArray(importedData.data)) {
+                    throw new Error("Formato inválido");
+                }
+                const enriched = {
+                    ...importedData,
+                    id: Date.now(),
+                    importedAt: new Date().toLocaleString(),
+                    date: importedData.date || `Importado ${new Date().toLocaleDateString()}`
+                };
+                db.imported.unshift(enriched);
+                localStorage.setItem('lc_imported', JSON.stringify(db.imported));
+                showSuccess("Importação Concluída", `Arquivo "${file.name}" adicionado ao histórico.`);
+                event.target.value = '';
+            } catch(err) {
+                showFloatingMessage("Erro: arquivo JSON inválido", 1500);
+            }
+        };
+        reader.readAsText(file);
+    }
+    
+    function escapeHtml(str) {
+        if(!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // Adicionar efeito de ripple nos cards
+    document.querySelectorAll('.menu-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            card.style.setProperty('--x', `${x}px`);
+            card.style.setProperty('--y', `${y}px`);
+        });
+    });
+    
+    // Atualizar ícones quando a tela é carregada, e recarregar após mudanças
+    window.addEventListener('load', () => {
+        lucide.createIcons();
+        renderCurrentList();
+    });
+    
+    // Expor funções globais
+    window.navigate = navigate;
+    window.navigateToRegister = navigateToRegister;
+    window.addNewTruck = addNewTruck;
+    window.markAsLoaded = markAsLoaded;
+    window.finalizeDay = finalizeDay;
+    window.loadHistory = loadHistory;
+    window.exportItem = exportItem;
+    window.handleImport = handleImport;
+    window.triggerFileImport = triggerFileImport;
+</script>
+</body>
+</html>
